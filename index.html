@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>อาหารอีสานพื้นบ้าน</title>
+  <meta name="description" content="รวมเมนูอีสานพื้นบ้าน: ส้มตำ ลาบ หมกหน่อไม้ หมกปลา ไก่ย่าง และเมนูหายาก" />
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <div>
+          <h1>อาหารอีสานพื้นบ้าน</h1>
+          <p class="lead">รวบรวมเมนูพื้นบ้านอีสานแท้ ๆ ที่หากินยากและมีเสน่ห์เฉพาะถิ่น</p>
+        </div>
+      </a>
+    </header>
+
+    <main>
+      <section class="hero card">
+        <div class="hero-left">
+          <h2>เมนูแนะนำ</h2>
+          <p class="muted">คลิกที่รายละเอียดเพื่อดูรูป วิธีทำ และความเป็นมาของอาหารแต่ละชนิด</p>
+          <div class="grid" id="dishesGrid" aria-live="polite"></div>
+          <div id="empty" class="grid-empty" style="display:none">ไม่พบเมนู</div>
+        </div>
+      </section>
+
+      <section class="detail" id="detailArea" style="display:none">
+        <div class="content" id="detailContent"></div>
+        <aside class="aside" id="detailAside"></aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- modal image -->
+  <div id="modal" class="modal" aria-hidden="true" role="dialog" aria-label="รูปภาพขยาย">
+    <div class="window" role="document">
+      <img id="modalImg" alt="รูปอาหารอีสาน ขยาย" />
+    </div>
+  </div>
+
+  <!-- Chat widget -->
+  <div id="chatWidget" aria-live="polite" class="chat-widget collapsed">
+    <button id="chatToggle" class="chat-min-btn" aria-label="ย่อ/ขยาย แชท">💬 ติดต่อเว็บไซต์</button>
+
+    <div id="chatPanel" class="chat-panel" role="dialog" aria-hidden="true" aria-label="แชทติดต่อเว็บไซต์">
+      <header class="chat-header">
+        <div class="chat-title">
+          <span class="chat-icon">💬</span>
+          <div>
+            <strong>ติดต่อเว็บไซต์</strong>
+            <div class="small muted">ตอบไวในเวลาทำการ • เก็บข้อความในเครื่อง</div>
+          </div>
+        </div>
+        <div class="chat-controls">
+          <button id="chatCollapse" class="icon-btn" title="ย่อเป็นปุ่ม">—</button>
+          <button id="chatClose" class="icon-btn" title="ปิด">✕</button>
+        </div>
+      </header>
+
+      <div id="chatMessages" class="chat-messages" aria-live="polite" tabindex="0"></div>
+
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <input id="chatName" name="name" placeholder="ชื่อ (ไม่บังคับ)" />
+        <textarea id="chatText" name="message" placeholder="พิมพ์ข้อความที่นี่..." required></textarea>
+
+        <div class="chat-actions-row">
+          <div class="social-links">
+            <a href="https://www.facebook.com/pimchanokks" target="_blank">
+              <img src="images/88.png" alt="Facebook" class="social-icon"> Facebook
+            </a>
+            <a href="https://www.instagram.com/pipipim___/?hl=en" target="_blank">
+              <img src="images/99.png" alt="Instagram" class="social-icon"> Instagram
+            </a>
+            <a href="https://www.tiktok.com/@mooddeeyy?_t=ZS-90BiZpb0muG&_r=1" target="_blank">
+              <img src="images/11.png" alt="TikTok" class="social-icon"> TikTok
+            </a>
+          </div>
+
+          <div class="chat-actions">
+            <button type="submit" class="btn primary">ส่งข้อความ</button>
+            <button type="button" id="chatSendMail" class="btn ghost">ส่งทางอีเมล</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const chatToggle = document.getElementById("chatToggle");
+      const chatPanel = document.getElementById("chatPanel");
+      const chatClose = document.getElementById("chatClose");
+      const chatForm = document.getElementById("chatForm");
+      const chatMessages = document.getElementById("chatMessages");
+
+      // เปิดแชท
+      chatToggle.addEventListener("click", () => {
+        chatPanel.setAttribute("aria-hidden", "false");
+        chatPanel.style.display = "flex";
+      });
+
+      // ปิดแชท
+      chatClose.addEventListener("click", () => {
+        chatPanel.setAttribute("aria-hidden", "true");
+        chatPanel.style.display = "none";
+      });
+
+      // ส่งข้อความ
+      chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("chatName").value.trim();
+        const text = document.getElementById("chatText").value.trim();
+        if (!text) return;
+
+        const msg = document.createElement("div");
+        msg.className = "chat-msg";
+        msg.textContent = (name ? name + ": " : "") + text;
+        chatMessages.appendChild(msg);
+
+        document.getElementById("chatText").value = "";
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        let saved = JSON.parse(localStorage.getItem("chatMessages") || "[]");
+        saved.push(msg.textContent);
+        localStorage.setItem("chatMessages", JSON.stringify(saved));
+      });
+
+      // โหลดข้อความเก่า
+      const savedMsgs = JSON.parse(localStorage.getItem("chatMessages") || "[]");
+      savedMsgs.forEach(m => {
+        const msg = document.createElement("div");
+        msg.className = "chat-msg";
+        msg.textContent = m;
+        chatMessages.appendChild(msg);
+      });
+    });
+  </script>
+</body>
+</html>
